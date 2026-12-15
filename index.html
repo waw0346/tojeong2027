@@ -582,7 +582,12 @@ function famName() { return $('nick').value.trim() || (state.who === 'parent' ? 
 function famAdd() {
   var G = state.G, L = state.L, A = TJ.animalOf(L.ly), U = UP[G.up];
   var E = effort(G), top = E.indexOf(Math.max.apply(null, E));
-  var it = { nick: famName(), who: state.who, L: L, code: G.code, a: A.idx, an: A.name, f: top, txt: U.e + ' ' + G.code + '괘 · ' + U.t + ' · ' + A.name + '띠 · ' + G.age + '세' };
+  var nk = famName();
+  if (!$('nick').value.trim()) { /* v1.2: 이름 없이 여러 명이면 '나2', '우리 아이2'처럼 구분 */
+    var same = state.fam.filter(function (x) { return x.L.ly === L.ly && x.L.lm === L.lm && x.L.ld === L.ld && x.nick.indexOf(nk) === 0; })[0];
+    if (same) nk = same.nick; else { var n = state.fam.filter(function (x) { return x.nick === nk || new RegExp('^' + nk + '\\d+$').test(x.nick); }).length; if (n) nk = nk + (n + 1); }
+  }
+  var it = { nick: nk, who: state.who, L: L, inp: { cal: state.cal, y: $('by').value, m: $('bm').value, d: $('bd').value, leap: $('leap').checked }, code: G.code, a: A.idx, an: A.name, f: top, txt: U.e + ' ' + G.code + '괘 · ' + U.t + ' · ' + A.name + '띠 · ' + G.age + '세' };
   var k = -1; state.fam.forEach(function (x, i) { if (x.nick === it.nick && x.L.ly === L.ly && x.L.lm === L.lm && x.L.ld === L.ld) k = i; });
   if (k >= 0) state.fam[k] = it; else { if (state.fam.length >= 12) state.fam.shift(); state.fam.push(it); k = state.fam.length - 1; }
   state.famCur = k; famDraw();
@@ -664,6 +669,11 @@ function ghDraw() {
 $('famList').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return; var x = state.fam[+b.dataset.i]; if (!x) return;
   $('nick').value = x.nick; state.who = x.who; [].forEach.call($('whoSeg').children, function (y) { y.classList.toggle('on', y.dataset.v === x.who); }); whoLabel();
+  if (x.inp) { /* v1.2: 입력 칸도 그 사람 생일로 되돌림 */
+    state.cal = x.inp.cal; [].forEach.call($('calSeg').children, function (y) { y.classList.toggle('on', y.dataset.v === x.inp.cal); });
+    $('leapRow').style.display = state.cal === 'lunar' ? 'flex' : 'none'; $('leap').checked = x.inp.leap;
+    $('by').value = x.inp.y; $('bm').value = x.inp.m; fixDays(); $('bd').value = x.inp.d;
+  }
   state.L = x.L; render(); state.famCur = +b.dataset.i; famDraw();
   [].forEach.call($('tabs').children, function (y, i) { y.classList.toggle('on', i === 0); });
   [].forEach.call(document.querySelectorAll('.pane'), function (p) { p.classList.toggle('on', p.id === 'p1'); });
