@@ -88,6 +88,7 @@ header .motto span{display:block;font-size:13px;color:#e6d4a3;margin-top:4px}
 .famrow .fn{font-weight:700;color:var(--navy);min-width:64px}
 .famrow .ft{flex:1;font-size:14px}
 .famrow button{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:999px;padding:6px 12px;font-size:13.5px;cursor:pointer;flex:none}
+.ghrow{border-top:1px solid #eee4d0;padding:12px 0}.ghrow:first-child{border-top:0}.ghrow .gt{font-weight:700;color:var(--navy)}.ghrow .gb{display:inline-block;background:#fbf6ea;border:1px solid var(--gold2);border-radius:999px;padding:2px 9px;font-size:13px;margin:4px 0;color:#6b5320}.ghrow p{margin:4px 0;font-size:14.5px}
 .famrow.cur{background:#fbf6ea;border-radius:10px;padding:10px 8px}
 /* v1.1 반응 남기기 */
 .react{display:flex;gap:8px;margin-top:10px}
@@ -137,7 +138,7 @@ textarea{font-size:16px;padding:10px;border:1px solid #cfc6b3;border-radius:10px
   <div class="chk"><input type="checkbox" id="age13"><span>만 13세 이상입니다. (만 13세 미만은 보호자와 함께 이용해 주세요)</span></div>
   <button class="btn main" id="go">2027 괘 뽑기 (무료)</button>
   <div class="err" id="err"></div>
-  <div class="famhint">👨‍👩‍👧 <b>가족·친구 운세도 무료로 볼 수 있어요.</b> 별명에 '엄마', '동생'처럼 적고 생일만 바꿔 다시 뽑으면, 아래에 우리 가족 괘가 한눈에 모입니다.</div>
+  <div class="famhint">👨‍👩‍👧 <b>가족·친구 운세도 무료로 볼 수 있어요.</b> 별명에 '엄마', '동생'처럼 적고 생일만 바꿔 다시 뽑으면, 아래에 우리 가족 괘가 한눈에 모이고, <b>2명부터는 공부 짝꿍(띠 궁합)</b>도 무료로 나와요.</div>
   <p class="small">입력한 생일은 이 화면 안에서 계산만 하고 어디에도 보내거나 저장하지 않습니다. 새로고침하면 사라져요.</p>
 </div>
 
@@ -157,6 +158,7 @@ textarea{font-size:16px;padding:10px;border:1px solid #cfc6b3;border-radius:10px
     <h2>👨‍👩‍👧 우리 가족 2027 괘 한눈에</h2>
     <p class="small">오늘 뽑은 괘가 여기에 모여요. '보기'를 누르면 그 사람의 결과로 돌아갑니다. 이 목록은 이 화면에만 있고 어디에도 저장되지 않아요(새로고침하면 사라져요).</p>
     <div id="famList"></div>
+    <div id="ghBox" style="display:none"><h3>💞 공부 짝꿍 (띠 궁합)</h3><p class="small">보는 사람과 다른 가족·친구의 띠 관계를, 함께 공부할 때 도움이 되는 말로 풀었어요. 재미로 보는 전통 풀이이고, 사이가 좋고 나쁨을 정하지 않습니다.</p><div id="ghList"></div></div>
     <button class="btn gold" id="famAdd">+ 다른 가족·친구 생일 넣기</button>
   </div>
     <div class="card">
@@ -579,14 +581,30 @@ state.fam = []; state.famCur = -1;
 function famName() { return $('nick').value.trim() || (state.who === 'parent' ? '우리 아이' : '나'); }
 function famAdd() {
   var G = state.G, L = state.L, A = TJ.animalOf(L.ly), U = UP[G.up];
-  var it = { nick: famName(), who: state.who, L: L, code: G.code, txt: U.e + ' ' + G.code + '괘 · ' + U.t + ' · ' + A.name + '띠 · ' + G.age + '세' };
+  var E = effort(G), top = E.indexOf(Math.max.apply(null, E));
+  var it = { nick: famName(), who: state.who, L: L, code: G.code, a: A.idx, an: A.name, f: top, txt: U.e + ' ' + G.code + '괘 · ' + U.t + ' · ' + A.name + '띠 · ' + G.age + '세' };
   var k = -1; state.fam.forEach(function (x, i) { if (x.nick === it.nick && x.L.ly === L.ly && x.L.lm === L.lm && x.L.ld === L.ld) k = i; });
   if (k >= 0) state.fam[k] = it; else { if (state.fam.length >= 12) state.fam.shift(); state.fam.push(it); k = state.fam.length - 1; }
   state.famCur = k; famDraw();
 }
 function famDraw() {
   $('famList').innerHTML = state.fam.map(function (x, i) { return '<div class="famrow' + (i === state.famCur ? ' cur' : '') + '"><span class="fn">' + esc(x.nick) + '</span><span class="ft">' + x.txt + '</span>' + (i === state.famCur ? '<span class="small">보는 중</span>' : '<button data-i="' + i + '">보기</button>') + '</div>'; }).join('');
+  ghDraw();
   $('famAdd').textContent = state.fam.length >= 2 ? '+ 한 사람 더 넣기' : '+ 다른 가족·친구 생일 넣기';
+}
+var GH_NAME = { same: '같은 띠 짝꿍', samhap: '삼합(三合) 짝꿍', yukhap: '육합(六合) 짝꿍', chung: '자극 짝꿍 · 충(沖)', wonjin: '배려 짝꿍 · 원진', plain: '든든 짝꿍' };
+function ghDraw() {
+  var me = state.fam[state.famCur];
+  if (!me || state.fam.length < 2) { $('ghBox').style.display = 'none'; return; }
+  $('ghList').innerHTML = state.fam.map(function (x, i) {
+    if (i === state.famCur) return '';
+    var r = TJ.relation(me.a, x.a), fa = FACTORS[me.f], fb = FACTORS[x.f];
+    var tip = me.f === x.f
+      ? '둘 다 2027년에는 <b>' + fa.icon + ' ' + fa.k + '</b>에 힘이 실려요. 같은 목표를 하나 정하고, 일주일에 한 번 서로 확인해 주세요.'
+      : esc(me.nick) + '의 힘은 <b>' + fa.icon + ' ' + fa.k + '</b>, ' + esc(x.nick) + '의 힘은 <b>' + fb.icon + ' ' + fb.k + '</b>. 서로 잘하는 것을 10분씩 가르쳐 주는 \'짝꿍 공부\'를 해 보세요.';
+    return '<div class="ghrow"><div class="gt">' + esc(me.nick) + '(' + me.an + '띠) × ' + esc(x.nick) + '(' + x.an + '띠)</div><span class="gb">' + GH_NAME[r.k] + '</span><p>' + REL_TXT[r.k] + '</p><p>🤝 ' + tip + '</p></div>';
+  }).join('');
+  $('ghBox').style.display = 'block';
 }
 $('famList').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return; var x = state.fam[+b.dataset.i]; if (!x) return;
