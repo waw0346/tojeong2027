@@ -104,7 +104,7 @@ textarea{font-size:16px;padding:10px;border:1px solid #cfc6b3;border-radius:10px
 .monthTbl td{border:0;padding:4px 0}.monthTbl td[data-l]:before{content:attr(data-l);display:block;font-size:12px;color:#8a7f6a;font-weight:600}}
 @media(max-width:420px){header h1{font-size:25px}.code div{width:64px;height:78px;font-size:38px}.bar .nm{width:96px;font-size:13px}}
 /* v1.2 휴대폰 첫 화면에서 생일 칸과 뽑기 버튼이 바로 보이게 */
-@media(max-width:480px){header{padding:14px 14px 24px}header .motto{font-size:14px;line-height:1.5;margin:0 auto 6px;padding:6px 8px}header .motto span{font-size:12px;margin-top:2px}header .brand{font-size:12.5px}header h1{font-size:23px;margin:2px 0 4px;line-height:1.25}header p{font-size:13px;line-height:1.5}.trust{gap:5px;margin:-14px auto 8px}.trust span{font-size:11.5px;padding:3px 8px}#inputCard{padding:14px 14px;margin-top:8px}#inputCard h2{font-size:19px;margin-bottom:6px}#inputCard label{margin-top:8px}#inputCard .btn.main{margin-top:10px}}
+@media(max-width:480px){header{padding:12px 14px 22px}header .motto{font-size:14px;line-height:1.5;margin:0 auto 6px;padding:6px 8px}header .motto span{font-size:12px;margin-top:2px}header .brand{font-size:12.5px}header h1{font-size:23px;margin:2px 0 4px;line-height:1.25}header p{font-size:13px;line-height:1.5}.trust{gap:5px;margin:-14px auto 8px}.trust span{font-size:11px;padding:3px 7px;letter-spacing:-.02em}#inputCard{padding:14px 14px;margin-top:8px}#inputCard h2{font-size:19px;margin-bottom:4px}#inputCard label{margin-bottom:3px}#inputCard label{margin-top:8px}#inputCard .btn.main{margin-top:10px}.segrow{display:flex;gap:8px}.segrow .seg{flex:1}.segrow .seg button{padding:9px 2px;font-size:13px;white-space:nowrap;letter-spacing:-.02em}.segrow .callb{display:none}#inputCard .chk{margin-top:8px;font-size:13.5px}}
 .nextcard h2{font-size:19px}
 .nextgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .nextgrid button{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:12px;padding:11px 8px;font-size:14.5px;font-weight:700;cursor:pointer;line-height:1.35}
@@ -126,9 +126,9 @@ textarea{font-size:16px;padding:10px;border:1px solid #cfc6b3;border-radius:10px
 
 <div class="card" id="inputCard">
   <h2>내 2027 괘 뽑기</h2>
-  <div class="seg" id="whoSeg"><button class="on" data-v="student">학생이에요</button><button data-v="parent">학부모예요</button></div>
-  <label>생일 달력</label>
-  <div class="seg" id="calSeg"><button class="on" data-v="solar">양력</button><button data-v="lunar">음력</button></div>
+  <div class="segrow"><div class="seg" id="whoSeg"><button class="on" data-v="student">학생이에요</button><button data-v="parent">학부모예요</button></div>
+  <label class="callb">생일 달력</label>
+  <div class="seg" id="calSeg"><button class="on" data-v="solar">양력</button><button data-v="lunar">음력</button></div></div>
   <label id="birthLabel">생년월일</label>
   <div class="row"><select id="by"></select><select id="bm"></select><select id="bd"></select></div>
   <div class="chk" id="leapRow" style="display:none"><input type="checkbox" id="leap"><span>윤달에 태어났어요</span></div>
@@ -547,12 +547,12 @@ function render() {
 }
 /* v1.2 결과 바로 아래: 다른 탭·가족·공유로 이어 주기 */
 function nextCard() {
-  var G = state.G, U = UP[G.up];
+  var G = state.G, U = UP[G.up], par = state.who === 'parent';
   $('p1').insertAdjacentHTML('beforeend', '<div class="card nextcard"><h2>👉 이어서 보기</h2><div class="nextgrid">' +
-    '<button data-go="p3">📅 월별 공부 달력</button><button data-go="p4">🔢 이 괘가 나온 계산</button>' +
+    '<button data-go="p3">📅 월별 공부 달력</button><button data-go="p4">🔢 계산 과정 보기</button>' +
     '<button data-go="p5" style="grid-column:1/-1">📊 숫자로 보는 2027 예측</button>' +
-    '<button class="fam" data-go="fam">👨‍👩‍👧 엄마·아빠·형제 괘도 뽑기 (무료)</button>' +
-    '<button class="share" data-go="share">📤 내 괘 공유하기 (' + G.code + '괘 ' + U.e + ')</button></div>' +
+    '<button class="fam" data-go="fam">👨‍👩‍👧 ' + (par ? '다른 가족 괘도 뽑기 (무료)' : '엄마·아빠·형제 괘도 뽑기 (무료)') + '</button>' +
+    '<button class="share" data-go="share">📤 ' + (par ? '이 괘 공유하기' : '내 괘 공유하기') + ' (' + G.code + '괘 ' + U.e + ')</button></div>' +
     '<p class="small">공유하면 괘 번호와 주소만 보내요. 생일과 이름은 보내지 않습니다.</p></div>');
 }
 $('p1').addEventListener('click', function (e) {
@@ -563,8 +563,11 @@ $('p1').addEventListener('click', function (e) {
 });
 function shareGwae() {
   var G = state.G, U = UP[G.up], url = location.href.split('#')[0].split('?')[0] + '?src=share';
-  var d = { title: '수학으로 보는 2027 토정비결', text: '나의 2027 괘는 ' + G.code + '괘 ' + U.e + ' ' + U.t + '! 공부 처방까지 무료로 나와요. 너도 뽑아 봐', url: url };
-  if (navigator.share) navigator.share(d).catch(function () {}); else { navigator.clipboard && navigator.clipboard.writeText(d.text + ' ' + url); alert('공유할 글과 주소를 복사했어요.'); }
+  var d = { title: '수학으로 보는 2027 토정비결', text: (state.who === 'parent' ? '우리 아이 2027 괘는 ' : '나의 2027 괘는 ') + G.code + '괘 ' + U.e + ' ' + U.t + '! 공부 처방까지 무료로 나와요. 너도 뽑아 봐', url: url };
+  var all = d.text + ' ' + url;
+  if (navigator.share) { navigator.share(d).catch(function () {}); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(all).then(function () { alert('공유할 글과 주소를 복사했어요.'); }, function () { prompt('아래 글을 길게 눌러 복사해 보내 주세요.', all); });
+  else prompt('아래 글을 길게 눌러 복사해 보내 주세요.', all);
 }
 function ageDistribution(ly) {
   var c = new KoreanLunarCalendar(), cnt = {}, n = 0;
