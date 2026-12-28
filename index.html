@@ -8,7 +8,7 @@
 <meta property="og:title" content="수학으로 보는 2027 토정비결">
 <meta property="og:description" content="나머지 연산으로 뽑는 144괘. 수험생은 공부 처방, 성인은 한 해 흐름·가족 궁합. 무료 · 광고 없음 · 개인정보 저장 없음">
 <meta name="robots" content="index,follow">
-<meta property="og:image" content="https://waw0346.github.io/tojeong2027/og.png">
+<meta property="og:image" content="https://waw0346.github.io/tojeong2027/og.png?v=14">
 <meta property="og:url" content="https://waw0346.github.io/tojeong2027/">
 <style>
 :root{--navy:#0d2240;--navy2:#1a3461;--gold:#c9a961;--gold2:#e6d4a3;--cream:#faf6ee;--paper:#fdfbf5;--ink:#1a1a1a;--red:#b8412f;--kakao:#FEE500}
@@ -130,6 +130,9 @@ textarea{font-size:16px;padding:10px;border:1px solid #cfc6b3;border-radius:10px
 .unsub{display:block;font-size:13px;font-weight:500;color:#6b6355;margin-top:3px}#adMonths{scroll-margin-top:110px}
 .adf{padding:10px 0;border-top:1px solid #eee4d0}.adf b{color:var(--navy2)}.adf.hot b{color:var(--red)}
 .parline{background:#eef3fa;border-radius:10px;padding:9px 12px;margin:14px 0 0}
+#cardFull{position:fixed;inset:0;z-index:99;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;text-align:center}#cardFull>div{flex:none;width:100%;max-width:360px}#cardFull p{margin:0 0 8px;font-size:15px;word-break:keep-all}#cardFull img{flex:0 1 auto;min-height:0;max-width:100%;object-fit:contain;border:1px solid #ece4d2;border-radius:12px;-webkit-touch-callout:default}#cardFull .btn{margin:0;padding:10px}
+@media(max-height:480px) and (orientation:landscape){#cardFull{flex-direction:row;gap:20px}#cardFull>div{width:260px}#cardFull img{height:100%;max-width:60%}}
+.adf .unsub{margin:0 0 4px}
 #cardBox img{display:block;width:100%;max-width:360px;margin:14px auto 6px;border:1px solid #ece4d2;border-radius:12px}
 .nextgrid .cbtn{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:12px;padding:11px 8px;font-size:14.5px;font-weight:700;text-align:center;text-decoration:none;line-height:1.35}
 .ghrow label{margin:8px 0}.ghrow label select{margin-top:4px;font-weight:400}.ghrow h3{margin:12px 0 6px}
@@ -613,13 +616,13 @@ function adultP1(G, A, nick, pills) {
     '<h3>나의 힘: ' + w['이름'] + '</h3><p>' + w['핵심 해설'] + '</p>' +
     '<h3>💪 힘낼 달: ' + monthList(goodMonths(A.idx)) + '</h3><p class="small">내 띠(' + A.name + ')와 그달의 띠가 삼합·육합으로 어울리는 달이에요. 다른 달의 흐름은 아래 \'월별 흐름\'에 있어요.</p></div>' + sajuCard(nick, A) +
     '<div class="card" id="adFields"><h2>분야별 2027년 한 해</h2><p class="small">위의 사주 풀이가 타고난 성향이라면, 여기는 2027년 한 해의 흐름이에요.</p><p>' + adRow('중괘_강조분야', { '중괘 번호': G.mid })['덧붙는 한 줄'] + '</p>' +
-    '<p>' + strong.map(function (r) { return '<span class="pill star">★ ' + fieldLabel(r['분야']) + '</span>'; }).join('') + '</p><p class="small">★는 중괘 ' + G.mid + '(' + m['이름'] + ')이 짚어 주는 올해 힘을 실을 분야예요. 묶음을 누르면 펼쳐집니다.</p>' +
+    '<p>' + strong.map(function (r) { return '<span class="pill star">★ ' + fieldLabel(r['분야']) + '</span>'; }).join(' ') + '</p><p class="small">★는 중괘 ' + G.mid + '(' + m['이름'] + ')이 짚어 주는 올해 힘을 실을 분야예요. 묶음을 누르면 펼쳐집니다.</p>' +
     BUNDLES.map(function (b) {
       var rows = fields.filter(function (r) { return r['묶음'] === b[0]; }); if (!rows.length) return '';
       var hot = rows.some(function (r) { return sn.indexOf(r['분야']) >= 0; });
       return '<details class="adb"' + (hot ? ' open' : '') + '><summary>' + bundleLabel(b, G.age) + (hot ? ' <span class="st">★</span>' : '') + '</summary>' + rows.map(function (r) {
         var t = adRow('분야별총운_상괘x분야', { '상괘 번호': G.up, '분야': r['분야'] });
-        return '<div class="adf' + (sn.indexOf(r['분야']) >= 0 ? ' hot' : '') + '"><b>' + (sn.indexOf(r['분야']) >= 0 ? '★ ' : '') + fieldLabel(r['분야']) + '</b><br>' + fitAge(t['분야별 해설'], G.age) + '</div>';
+        return '<div class="adf' + (sn.indexOf(r['분야']) >= 0 ? ' hot' : '') + '"><b>' + (sn.indexOf(r['분야']) >= 0 ? '★ ' : '') + fieldLabel(r['분야']) + '</b>' + (unNote(r['분야']) || '<br>') + fitAge(t['분야별 해설'], G.age) + '</div>';
       }).join('') + '</details>';
     }).join('') +
     '<p class="small">재미와 대화의 실마리로 읽어 주세요. 미래를 보장하지 않습니다.</p></div>';
@@ -638,16 +641,22 @@ function sajuText(kind, keys) { // 30세 미만은 자녀·노년 이야기를 �
   function dig(o) { return keys.reduce(function (x, k) { return x && x[k]; }, o); }
   return (state.G.age < 30 && dig(SAJU_20[kind])) || dig(kind === '시간' ? SAJU_T : SAJU);
 }
+var PAIR_NOTE = '혼자이신 분도, 부부이신 분도 편하게 읽어 주세요', SIB_NOTE = '형제자매가 없는 분은 형제처럼 가까운 사람을 떠올리며 읽어 주세요';
+var UN_NOTE = { // 운 제목 아래 배려 한 줄 (사주 9개 운과 분야별 흐름이 함께 씀)
+  '결혼운': PAIR_NOTE, '배우자운': PAIR_NOTE, '배우자·인연운': PAIR_NOTE, '형제자매운': SIB_NOTE, '형제운': SIB_NOTE,
+  '부모운': '부모님이 곁에 안 계신 분은 고마운 어른을 떠올리며 읽어 주세요', '자녀·손주운': '자녀가 없는 분은 아끼는 가족이나 조카를 떠올리며 읽어 주세요'
+};
+function unNote(n) { return UN_NOTE[n] ? ' <span class="unsub">' + UN_NOTE[n] + '</span>' : ''; }
 function sajuCard(nick, A) {
   var L = state.L, i = dayGz(L), g = TJ.gzName(i), h = TJ.gzHanja(i), s = g.charAt(0);
   var on = state.si >= 0, ti = on ? siGz(i, state.si) : 0, zi = on ? SIJI.charAt(state.si) : '', ss = on ? sipsung(i % 10, ti % 10) : ''; // 태어난 시간을 넣었을 때만
   return '<div class="card" id="saju"><h2>' + nick + '의 사주 팔자 흐름(간이)</h2>' +
     '<div class="theme">일간 ' + s + '(' + h.charAt(0) + ') · ' + (on ? TJ.gzName(ti) + '시 · ' + ss : ILGAN[s]) + '</div>' +
-    '<p style="text-align:center">' + (on ? '<span class="pill">일간의 뜻 ' + ILGAN[s] + '</span><span class="pill">시주 ' + gzText(ti) + '시</span><span class="pill">시간 십성 ' + ss + '</span>' : '') + '<span class="pill">태어난 날 ' + gzText(i) + '일</span><span class="pill">일지 ' + g.charAt(1) + '(' + h.charAt(1) + ')</span><span class="pill">태어난 해 ' + gzText(TJ.yearGz(L.ly)) + '년 · ' + A.name + '띠</span></p>' +
+    '<p style="text-align:center">' + (on ? '<span class="pill">일간의 뜻 ' + ILGAN[s] + '</span> <span class="pill">시주 ' + gzText(ti) + '시</span> <span class="pill">시간 십성 ' + ss + '</span> ' : '') + '<span class="pill">태어난 날 ' + gzText(i) + '일</span> <span class="pill">일지 ' + g.charAt(1) + '(' + h.charAt(1) + ')</span> <span class="pill">태어난 해 ' + gzText(TJ.yearGz(L.ly)) + '년 · ' + A.name + '띠</span></p>' +
     '<p>일간은 태어난 날의 천간(하늘 글자)으로, 사주에서 나를 나타내는 글자예요. 아래 9가지 운은 일간으로 본 타고난 성향' + (on ? '에 태어난 시간 풀이를 더한 것입니다. 시주는 태어난 시간의 간지이고, 십성은 그 시간의 천간이 일간과 어떤 사이인지 부르는 이름이에요.' : '입니다.') + '</p>' +
     '<p class="small"><b>' + (on ? '연주·월주(절기 기준)까지 보는 전체 사주가 아니라 일주와 시주를 쓰는 확장 간이 풀이이며, 경향과 생활 조언일 뿐 미래를 보장하지 않습니다' : '태어난 시간 없이 보는 간이 풀이이며 경향과 생활 조언일 뿐 미래를 보장하지 않습니다') + '</b></p>' +
     UN9.map(function (u) {
-      return '<details class="adb un"' + (UN_OPEN.indexOf(u[0]) >= 0 ? ' open' : '') + '><summary>' + u[1] + ' ' + u[0] + (UN_PAIR.indexOf(u[0]) >= 0 ? '<span class="unsub">혼자이신 분도, 부부이신 분도 편하게 읽어 주세요</span>' : '') + '</summary>' +
+      return '<details class="adb un"' + (UN_OPEN.indexOf(u[0]) >= 0 ? ' open' : '') + '><summary>' + u[1] + ' ' + u[0] + unNote(u[0]) + '</summary>' +
         ['장점', '단점', '주의점'].map(function (k) { return '<div class="adf"><b>' + k + '</b><br>' + sajuText('일간', [s, u[0], k]) + '</div>'; }).join('') +
         (on ? '<div class="adf tm"><b>🕰️ 태어난 시간까지 보면</b><p>' + sajuText('시간', ['시지12', zi, u[0]]) + '</p><p>' + sajuText('시간', ['시간십성10', ss, u[0]]) + '</p></div>' : '') + '</details>';
     }).join('') + (on ? '' : '<button class="tlink" data-go="time">🕰️ 태어난 시간을 알면 더 자세한 풀이가 나옵니다<small>누르면 입력 칸으로 갑니다. 시간을 고르고 다시 뽑아 주세요</small></button>') + '</div>';
@@ -701,10 +710,27 @@ function drawCard() {
   txt('재미와 대화의 실마리용, 미래를 보장하지 않음', 1332, 36, '#6b6355'); txt('수학의 지름길 · waw0346.github.io/tojeong2027', 1390, 34, '#6b6355');
   return cv;
 }
+// 카카오톡·네이버·인스타그램 같은 앱 안 브라우저는 파일 저장이 막히므로, 그림을 화면 가득 띄워 길게 눌러 저장하게 함
+var IN_APP = /KAKAOTALK|KAKAOSTORY|NAVER\(|Instagram|FBAN|FBAV|FB_IAB|BAND\/|DaumApps|Line\/|; wv\)/i;
+function showCard(url) {
+  if ($('cardFull')) return;
+  var d = document.createElement('div'), back = document.activeElement, root = document.documentElement, pushed = false;
+  d.id = 'cardFull'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', '공유 카드 크게 보기');
+  d.innerHTML = '<div><p><b>그림을 2초쯤 길게 누른 뒤 저장을 골라 주세요</b><br>저장 메뉴가 안 나오면 휴대폰을 세로로 두고 이 화면을 캡처해 주세요</p><button class="btn gold">닫기</button></div><img alt="2027 토정비결 공유 카드" src="' + url + '">';
+  function remove() { d.remove(); root.style.overflow = ''; document.removeEventListener('keydown', key); window.removeEventListener('popstate', remove); if (back && back.focus) back.focus({ preventScroll: true }); }
+  function close() { if (pushed) history.back(); else remove(); }
+  function key(e) { if (e.key === 'Escape') close(); else if (e.key === 'Tab') { e.preventDefault(); d.querySelector('button').focus(); } }
+  try { history.pushState({ card: 1 }, ''); pushed = true; } catch (e) {} // 휴대폰 뒤로가기를 누르면 페이지를 떠나지 않고 이 창만 닫힘
+  window.addEventListener('popstate', remove); document.addEventListener('keydown', key);
+  d.querySelector('button').onclick = close; root.style.overflow = 'hidden';
+  document.body.appendChild(d); d.querySelector('button').focus();
+}
 function makeCard() {
   var cv = drawCard(), url = cv.toDataURL('image/png'), box = $('cardBox');
-  box.innerHTML = '<img id="cardImg" alt="2027 토정비결 공유 카드" src="' + url + '"><p class="small">이름과 생일은 들어가지 않아요. 저장 버튼이 안 되면 그림을 길게 눌러 저장해 주세요.</p><div class="nextgrid"><a class="cbtn" id="cardSave" download="tojeong2027-card.png" href="' + url + '">💾 그림 저장</a><button id="cardSend">💬 카톡 등으로 보내기</button></div>';
+  box.innerHTML = '<img id="cardImg" alt="2027 토정비결 공유 카드" src="' + url + '"><p class="small">이름과 생일은 들어가지 않아요. 저장 버튼이 안 되면 그림을 길게 눌러 저장해 주세요.</p><button class="tlink" id="cardBig">🔍 저장이 안 되면 그림 크게 띄우기</button><div class="nextgrid"><a class="cbtn" id="cardSave" download="tojeong2027-card.png" href="' + url + '">💾 그림 저장</a><button id="cardSend">💬 카톡 등으로 보내기</button></div>';
   $('cardSend').style.display = 'none';
+  $('cardBig').onclick = $('cardImg').onclick = function () { showCard(url); };
+  $('cardSave').onclick = function (e) { if (IN_APP.test(navigator.userAgent) || !('download' in this)) { e.preventDefault(); showCard(url); } };
   cv.toBlob(function (b) {
     var f; try { f = new File([b], 'tojeong2027-card.png', { type: 'image/png' }); } catch (e) { return; }
     if (!$('cardSend') || !navigator.canShare || !navigator.canShare({ files: [f] })) return;
@@ -724,7 +750,7 @@ function render() {
   var parent = isParent();
   setTexts();
   // ① 괘
-  var pills = '<p style="text-align:center"><span class="pill">음력 ' + L.ly + '.' + L.lm + '.' + L.ld + (L.leap ? '(윤달)' : '') + '</span><span class="pill">' + A.name + '띠</span><span class="pill">2027년 세는 나이 ' + G.age + '세</span>';
+  var pills = '<p style="text-align:center"><span class="pill">음력 ' + L.ly + '.' + L.lm + '.' + L.ld + (L.leap ? '(윤달)' : '') + '</span> <span class="pill">' + A.name + '띠</span> <span class="pill">2027년 세는 나이 ' + G.age + '세</span>';
   $('p1').innerHTML = adult ? adultP1(G, A, nick, pills + '</p>') + adultMonths(G, A) : '<div class="card"><h2>' + nick + '의 2027 괘</h2>' +
     '<div class="code"><div>' + G.up + '<small>상괘</small></div><div>' + G.mid + '<small>중괘</small></div><div>' + G.low + '<small>하괘</small></div></div>' +
     '<div class="theme">' + U.e + ' ' + G.code + '괘 · ' + U.t + ' × ' + M.t + ' × ' + W.t + '</div>' +
@@ -786,7 +812,7 @@ function render() {
     var SU = SUNEUNG[G.up], forNow = function (x) { return !/재수|작년|반수/.test(x); }; // 고2·고3에게 재수생 문장은 뺀다
     var key = [{ m: 3, ev: '3월 학력평가' }, { m: 6, ev: '6월 모의평가' }, { m: 9, ev: '9월 모의평가' }, { m: 11, ev: '11월 수능' }];
     var sn = '<div class="card" style="border:2px solid #c9a961"><h2>🎓 ' + nick + '의 2027 수능 운세</h2>' +
-      '<p style="margin-top:-4px"><span class="pill">' + G.age + '세 · ' + SUNEUNG_WHO[ga] + '</span><span class="pill">상괘 ' + G.up + ' · ' + U.t + '</span></p>' +
+      '<p style="margin-top:-4px"><span class="pill">' + G.age + '세 · ' + SUNEUNG_WHO[ga] + '</span> <span class="pill">상괘 ' + G.up + ' · ' + U.t + '</span></p>' +
       '<p class="small">같은 나이는 상괘가 모두 같아요. 2027년 ' + G.age + '세 수험생은 전국 모두 상괘 ' + G.up + '입니다. 같은 괘에서 결과를 가르는 건 1년 동안의 꾸준함이에요.</p>' +
       '<h3 style="color:#8a5b00">🌟 길한 기운</h3><ul>' + SU.gil.filter(forNow).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
       '<h3 style="color:#b8412f">💪 노력해야 할 점</h3><ul>' + SU.effort.filter(forNow).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
@@ -942,7 +968,7 @@ function ghDraw() {
     var D = GH_DETAIL[r.k];
     function items(ks) { return '<ul class="ghd">' + ks.map(function (k) { return '<li><b>' + GH_ITEMS.filter(function (t) { return t[0] === k; })[0][1] + '</b><br>' + ghText(D[k], study) + '</li>'; }).join('') + '</ul>'; }
     return '<details class="ghrow" data-k="' + key + '"' + (op ? ' open' : '') + '><summary><span class="gt">' + esc(me.nick) + '(' + me.an + '띠) × ' + esc(x.nick) + '(' + x.an + '띠)</span><br><span class="gb">' + (rel ? rel + ' · ' : '') + (study ? GH_NAME : GH_NAME_AD)[r.k] + '</span><span class="gm">자세히 보기</span></summary>' +
-      '<label>두 사람은 어떤 사이인가요?<select class="ghrel" data-k="' + key + '"><option value="">관계 고르기 (선택)</option>' + GH_REL.filter(function (n) { return study ? n === '형제자매' || n === '친구' : grown || GH_ADULT_ONLY.indexOf(n) < 0; }).map(function (n) { return '<option' + (n === rel ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+      '<label>두 사람은 어떤 사이인가요? <select class="ghrel" data-k="' + key + '"><option value="">관계 고르기 (선택)</option>' + GH_REL.filter(function (n) { return study ? n === '형제자매' || n === '친구' : grown || GH_ADULT_ONLY.indexOf(n) < 0; }).map(function (n) { return '<option' + (n === rel ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
       '<p>' + ghText(REL_TXT[r.k], study) + '</p>' +
       '<h3>😊 잘 맞는 점 ' + GH_GOOD.length + '가지</h3>' + items(GH_GOOD) + '<h3>🔧 조율할 점 ' + GH_TUNE.length + '가지</h3>' + items(GH_TUNE) +
       '<p class="ghtip">💪 <b>함께 힘낼 달: ' + monthList(tg.ms) + '</b><br>' + tg.why + '</p>' +
