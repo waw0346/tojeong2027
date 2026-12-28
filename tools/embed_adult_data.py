@@ -1,25 +1,54 @@
-"""data/adult-data-v0.3.json 의 문장을 index.html 안(id="adultData")에 넣는다.
+"""data 폴더의 성인 문장을 index.html 안에 넣는다.
+  data/adult-data-v0.3.json  -> id="adultData"
+  data/saju-ilgan-v0.1.json  -> id="sajuData"
 문장을 고칠 때: JSON을 고친 뒤  python3 tools/embed_adult_data.py
-같은지 확인만:   python3 tools/embed_adult_data.py --check
-'지킬 선'은 작성자용 메모라 화면 파일에는 넣지 않는다."""
+같은지 확인만:   python3 tools/embed_adult_data.py --check"""
 import json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-data = json.loads((ROOT / 'data/adult-data-v0.3.json').read_text(encoding='utf-8'))
-for row in data['분야표']:
-    row.pop('지킬 선', None)
-body = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+
+
+def load(name):
+    return json.loads((ROOT / 'data' / name).read_text(encoding='utf-8'))
+
+
+def pack(data):
+    return json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+
+
+adult = load('adult-data-v0.3.json')
+for row in adult['분야표']:
+    row.pop('지킬 선', None)  # 작성자용 메모라 화면 파일에는 넣지 않는다
+# '나이별_바꿔쓰기'의 원래 문장은 다른 표의 문장과 글자까지 같아야 화면에서 바뀐다
+texts = {v for key, rows in adult.items() if key != '나이별_바꿔쓰기' for r in rows for v in r.values()}
+for row in adult['나이별_바꿔쓰기']:
+    if row['원래 문장'] not in texts:
+        sys.exit("'나이별_바꿔쓰기'의 원래 문장이 다른 표에 없습니다: " + row['쓰는 곳'])
+
+# 사주 원본 파일은 받은 그대로 두고, 학생 전용 말만 화면에 넣을 때 바꾼다
+saju = pack(load('saju-ilgan-v0.1.json'))
+for a, b in (
+    ('공부 시간과 목표를', '배우는 시간과 목표를'),
+    ('새로운 교재나 학습 방식에', '새로운 책이나 배움 방식에'),
+    ('새로운 유형의 문제와 다양한 풀이 방법을', '새로운 분야와 다양한 배움 방법을'),
+    ('하나의 문제를 여러 방향에서 생각하고 다른 사람의 풀이 방법도', '하나의 주제를 여러 방향에서 생각하고 다른 사람의 생각도'),
+    ('충분히 복습하고', '충분히 되새기고'),
+):
+    if saju.count(a) != 1:
+        sys.exit('사주 문장에서 바꿀 말이 한 번이 아닙니다: ' + a)
+    saju = saju.replace(a, b)
 
 page = ROOT / 'index.html'
 with open(page, encoding='utf-8', newline='') as f:
-    html = f.read()
-pat = re.compile(r'(<script type="application/json" id="adultData">)(.*?)(</script>)', re.S)
-found = pat.findall(html)
-if len(found) != 1:
-    sys.exit('index.html 에 adultData 칸이 하나여야 합니다: %d개' % len(found))
+    html = old = f.read()
+for id_, body in (('adultData', pack(adult)), ('sajuData', saju)):
+    pat = re.compile(r'(<script type="application/json" id="%s">)(.*?)(</script>)' % id_, re.S)
+    if len(pat.findall(html)) != 1:
+        sys.exit('index.html 에 %s 칸이 하나여야 합니다.' % id_)
+    html = pat.sub(lambda m: m.group(1) + body + m.group(3), html)
 if '--check' in sys.argv:
-    sys.exit(0 if found[0][1] == body else 'index.html 의 문장이 data 파일과 다릅니다. 다시 넣어 주세요.')
+    sys.exit(0 if html == old else 'index.html 의 문장이 data 파일과 다릅니다. 다시 넣어 주세요.')
 with open(page, 'w', encoding='utf-8', newline='') as f:
-    f.write(pat.sub(lambda m: m.group(1) + body + m.group(3), html))
+    f.write(html)
 print('넣기 완료')
