@@ -2,6 +2,7 @@
   data/adult-data-v0.3.json  -> id="adultData"
   data/saju-ilgan-v0.1.json  -> id="sajuData"
   data/saju-time-v0.1.json   -> id="sajuTimeData"
+  data/saju-20s-v0.1.json    -> id="saju20Data" (30세 미만에게 원문 대신 보이는 문장)
 문장을 고칠 때: JSON을 고친 뒤  python3 tools/embed_adult_data.py
 같은지 확인만:   python3 tools/embed_adult_data.py --check"""
 import json, re, sys
@@ -50,10 +51,24 @@ saju_time = adapt('saju-time-v0.1.json', (
     ('진도가 늦어지지', '배움이 늦어지지'),
 ))
 
+# 30세 미만용 문장은 원문과 같은 자리에 있어야 하고, 자녀·노년 이야기가 남으면 안 된다
+def check20(new, base, path):
+    for k, v in new.items():
+        if k not in base:
+            sys.exit('30세 미만용 문장의 자리가 원문에 없습니다: ' + '/'.join(path + [k]))
+        if isinstance(v, dict):
+            check20(v, base[k], path + [k])
+        elif re.search('자녀|손주|노년|말년|인생 후반|나이가 들', v):
+            sys.exit('30세 미만용 문장에 자녀·노년 이야기가 있습니다: ' + '/'.join(path + [k]))
+
+
+saju20 = load('saju-20s-v0.1.json')
+check20(saju20, {'시간': json.loads(saju_time), '일간': json.loads(saju)}, [])
+
 page = ROOT / 'index.html'
 with open(page, encoding='utf-8', newline='') as f:
     html = old = f.read()
-for id_, body in (('adultData', pack(adult)), ('sajuData', saju), ('sajuTimeData', saju_time)):
+for id_, body in (('adultData', pack(adult)), ('sajuData', saju), ('sajuTimeData', saju_time), ('saju20Data', pack(saju20))):
     pat = re.compile(r'(<script type="application/json" id="%s">)(.*?)(</script>)' % id_, re.S)
     if len(pat.findall(html)) != 1:
         sys.exit('index.html 에 %s 칸이 하나여야 합니다.' % id_)

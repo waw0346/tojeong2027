@@ -10,7 +10,7 @@
 - 무료판 v1.4(2026-12-30, 성인용 무료 시험판. 원장님이 "공개해"라고 하시기 전까지 공개본은 v1.3), 공개 주소: https://waw0346.github.io/tojeong2027/ (2026-12-07 공개)
 - GitHub Pages가 main 브랜치 루트를 그대로 공개한다. main에 올리는 것 = 즉시 공개다.
 - 파일: index.html(계산·해설·화면이 모두 든 한 파일), og.png, README.md. 원래 빌드 전 원본은 원장님 PC에 있다. 여기서 고칠 때는 index.html을 직접 고친다.
-- 성인 문장 원본은 data/adult-data-v0.3.json(id="adultData"), data/saju-ilgan-v0.1.json(id="sajuData"), data/saju-time-v0.1.json(id="sajuTimeData"). 고친 뒤 `python3 tools/embed_adult_data.py`를 돌려야 index.html에 들어간다. `--check`로 같은지 확인한다.
+- 성인 문장 원본은 data/adult-data-v0.3.json(id="adultData"), data/saju-ilgan-v0.1.json(id="sajuData"), data/saju-time-v0.1.json(id="sajuTimeData"), data/saju-20s-v0.1.json(id="saju20Data"). 고친 뒤 `python3 tools/embed_adult_data.py`를 돌려야 index.html에 들어간다. `--check`로 같은지 확인한다.
 - 대상: 학생·학부모·성인(만 13세 이상). 맨 위 첫 문장 "저는 나의 미래가 어떻게 전개될지 모르지만 누가 그 미래를 결정하는지는 압니다." - 수학의 지름길 은 지우거나 옮기지 않는다.
 
 ## 계산 규칙 (바꾸면 안 됨)
@@ -68,6 +68,7 @@
   - 시간을 넣으면 고지문이 '일주와 시주를 쓰는 확장 간이 풀이'로 바뀌고 '미래를 보장하지 않습니다'는 그대로 둔다. 공유 카드와 익명 기록에는 시간을 넣지 않는다.
   - 한 번 뽑은 뒤 생일을 바꾸면 시간은 '모름'으로 돌아간다(newBirth). 앞사람 시간이 다음 사람에게 남지 않게 하려는 것이니 지우지 않는다.
   - 시간 원본 파일도 그대로 두고 학생 말 3곳(복습 2, 진도 1)만 넣기 도구가 바꾼다.
+  - 30세 미만(화면의 세는 나이 기준)에게는 자녀·노년·긴 경력 이야기가 있는 사주 문장 176개를 data/saju-20s-v0.1.json 문장으로 바꿔 보여 준다(2026-12-28 원장님 결정). 30세부터는 원문 그대로.
 - 시험할 때는 script.google.com 요청을 막는다. 안 막으면 원장님 시트에 시험 방문이 쌓인다.
 
 ## v1.3 메모 (2026-12-22)
