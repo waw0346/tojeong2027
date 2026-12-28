@@ -477,7 +477,8 @@ function readBirth(prefix) {
   var inp = { cal: state.cal, y: +$(prefix + 'y').value, m: +$(prefix + 'm').value, d: +$(prefix + 'd').value, leap: state.cal === 'lunar' && $('leap').checked };
   return TJ.toLunar(KoreanLunarCalendar, inp);
 }
-function is13(L) { var t = new Date(); var lim = new Date(t.getFullYear() - 13, t.getMonth(), t.getDate()); return new Date(L.sy, L.sm - 1, L.sd) <= lim; }
+function is13(L) { return isOver(L, 13); }
+function isOver(L, n) { var t = new Date(); var lim = new Date(t.getFullYear() - n, t.getMonth(), t.getDate()); return new Date(L.sy, L.sm - 1, L.sd) <= lim; }
 
 $('go').onclick = function () {
   $('err').textContent = '';
@@ -523,12 +524,17 @@ function bundleLabel(b, age) { // 숨긴 분야는 묶음 제목에서도 뺀다
 function sentences(t) { return t.replace(/\.\s+/g, '.\n').split('\n'); }
 /* 나이에 맞지 않는 문장은 새로 쓰지 않고 빼기만 한다 (분야표의 '보이는 나이'와 같은 기준) */
 function fitAge(t, age, work) {
-  return sentences(t).filter(function (s) {
+  var cut = false; // 앞 문장이 빠지면 그 문장을 받는 뒤 문장도 함께 뺀다
+  return sentences(t).filter(function (s, i) {
+    if (cut) return false;
+    cut = i === 0 && !fits(s); return fits(s);
+  }).join(' ');
+  function fits(s) {
     if (age < 30 && /자녀|손주/.test(s)) return false;
     if (age < 50 && /손주/.test(s) && !/자녀/.test(s)) return false;
     if (work && age > 64 && /취업|채용|윗사람/.test(s)) return false;
     return true;
-  }).join(' ');
+  }
 }
 function monthKind(a, m) { return REL_KIND[TJ.relation(a, m % 12).k]; } // 양력 1월=축월 … 12월=자월
 function kindTone(kind) { return adRow('달유형_묶음한줄', { '유형': kind, '묶음': '건강' })['화면 구분']; }
@@ -567,17 +573,18 @@ function adultP1(G, A, nick, pills) {
       var hot = rows.some(function (r) { return sn.indexOf(r['분야']) >= 0; });
       return '<details class="adb"' + (hot ? ' open' : '') + '><summary>' + bundleLabel(b, G.age) + (hot ? ' <span class="st">★</span>' : '') + '</summary>' + rows.map(function (r) {
         var t = adRow('분야별총운_상괘x분야', { '상괘 번호': G.up, '분야': r['분야'] });
-        return '<div class="adf' + (sn.indexOf(r['분야']) >= 0 ? ' hot' : '') + '"><b>' + (sn.indexOf(r['분야']) >= 0 ? '★ ' : '') + fieldLabel(r['분야']) + '</b><br>' + fitAge(t['분야별 해설'], G.age) + '</div>';
+        var s = fitAge(t['분야별 해설'], G.age); if (!s) return '';
+        return '<div class="adf' + (sn.indexOf(r['분야']) >= 0 ? ' hot' : '') + '"><b>' + (sn.indexOf(r['분야']) >= 0 ? '★ ' : '') + fieldLabel(r['분야']) + '</b><br>' + s + '</div>';
       }).join('') + '</details>';
     }).join('') +
     '<p class="small">재미와 대화의 실마리로 읽어 주세요. 미래를 보장하지 않습니다.</p></div>';
 }
 function adultP3(G, A) {
-  var age = G.age, main = strongFields(G)[0]['묶음'];
+  var age = G.age, mains = strongFields(G).map(function (r) { return r['묶음']; }).concat('건강');
   return '<div class="card"><h2>2027 월별 흐름</h2><p>내 띠(' + A.name + ')와 그달의 띠가 어떤 사이인지로 흐름을 나눴어요. <b>💪 힘낼 달은 ' + monthList(goodMonths(A.idx)) + '</b>입니다.</p><p class="small">달을 누르면 펼쳐집니다. 달의 기준은 양력이고, 월의 띠는 절기(매달 5~8일 무렵)부터 바뀌어요.</p>' +
     AD['월별_달테마'].map(function (t, i) {
       var m = i + 1, kind = monthKind(A.idx, m), tone = kindTone(kind), good = tone === '길한 흐름';
-      var line = fitAge(adRow('달유형_묶음한줄', { '유형': kind, '묶음': main })['덧붙는 한 줄'], age, true);
+      var line = mains.map(function (b) { return fitAge(adRow('달유형_묶음한줄', { '유형': kind, '묶음': b })['덧붙는 한 줄'], age, true); }).filter(Boolean)[0];
       var tip = fitAge(t['생활 한마디'], age);
       return '<details class="adb adm' + (good ? ' good' : '') + '"' + (m === 1 ? ' open' : '') + '><summary><b>' + m + '월</b> ' + (age < 50 ? t['달 테마'].replace('손주·', '') : t['달 테마']) + '<br><span class="pill">' + (good ? '💪 힘낼 달 · ' : '') + tone + ' · ' + kind + '</span></summary>' +
         '<p class="small">' + t['달 간지'] + ' · ' + t['절기·명절'] + '</p>' +
@@ -615,7 +622,7 @@ function drawCard() {
   c.font = '150px ' + F; c.fillStyle = '#0d2240'; c.fillText(UP[G.up].e, W / 2, 400);
   txt(name, 540, 108, '#0d2240', true); txt(sub, 625, 50, '#6b5320', true);
   c.font = '500 54px ' + F; var ls = wrapText(c, line, 900); ls.forEach(function (s, i) { txt(s, (ls.length > 1 ? 755 : 800) + i * 76, 54, '#1a1a1a'); });
-  txt('💪 힘낼 달', 1050, 52, '#b8412f', true);
+  txt('💪 띠로 본 힘낼 달', 1050, 52, '#b8412f', true);
   goodMonths(TJ.animalOf(state.L.ly).idx).forEach(function (m, i) {
     var x = W / 2 + (i - 1) * 270; c.fillStyle = '#c9a961'; c.beginPath(); c.arc(x, 1175, 88, 0, Math.PI * 2); c.fill();
     c.font = '700 66px ' + F; c.fillStyle = '#0d2240'; c.fillText(m + '월', x, 1199);
@@ -684,7 +691,7 @@ function render() {
       '<tr><td>사교육 참여율</td><td>' + R.part[lv.k] + '%</td><td>학원 여부보다 매일 복습 시간이 핵심</td></tr>' +
       '<tr><td>주당 사교육 시간</td><td>' + R.hours[lv.k] + '시간</td><td>스스로 복습 시간을 그 절반 이상 확보</td></tr></table>' +
       '<p class="small">수면: 2025 아동·청소년 인권실태조사(한국청소년정책연구원, 2026 청소년 통계 수록) · 사교육: 2025 초중고 사교육비조사(교육부·국가데이터처, 2026.3 발표)</p>'
-    : '<p>학교를 졸업한 나이라 학교급 평균 대신 전체 평균을 보여 드립니다.</p><table><tr><th>항목</th><th>초(4~6)</th><th>중</th><th>고</th></tr><tr><td>평일 수면(시간)</td><td>' + R.sleep.e + '</td><td>' + R.sleep.m + '</td><td>' + R.sleep.h + '</td></tr><tr><td>사교육 참여율(%)</td><td>' + R.part.e + '</td><td>' + R.part.m + '</td><td>' + R.part.h + '</td></tr></table><p class="small">출처: 2025 아동·청소년 인권실태조사, 2025 초중고 사교육비조사</p>';
+    : '<p>학교급 평균 대신 전체 평균을 보여 드립니다.</p><table><tr><th>항목</th><th>초(4~6)</th><th>중</th><th>고</th></tr><tr><td>평일 수면(시간)</td><td>' + R.sleep.e + '</td><td>' + R.sleep.m + '</td><td>' + R.sleep.h + '</td></tr><tr><td>사교육 참여율(%)</td><td>' + R.part.e + '</td><td>' + R.part.m + '</td><td>' + R.part.h + '</td></tr></table><p class="small">출처: 2025 아동·청소년 인권실태조사, 2025 초중고 사교육비조사</p>';
   $('p5').innerHTML = '<div class="card"><h2>숫자로 보는 2027 예측</h2>' +
     '<div class="virtual">여기 나오는 숫자는 모두 정부·연구기관이 공개한 통계와 논문 결과입니다. 수십만~수백만 명을 집계한 평균이라 특정 학생을 알 수 없는 익명 자료예요.</div>' +
     '<h3>1) 등급은 비율로 정해진다</h3><table><tr><th>수능 등급(상대평가 9등급)</th><td>1등급 4% · 2등급 7% · 3등급 12% · 4등급 17% · 5등급 20% · 6등급 17% · 7등급 12% · 8등급 7% · 9등급 4%</td></tr><tr><th>고교 내신(2025 고1부터 5등급제)</th><td>1등급 10% · 2등급 24% · 3등급 32% · 4등급 24% · 5등급 10%</td></tr></table>' +
@@ -853,7 +860,8 @@ function ghDraw() {
   $('ghList').innerHTML = state.fam.map(function (x, i) {
     if (i === state.famCur) return '';
     var key = Math.min(me.id, x.id) + '-' + Math.max(me.id, x.id), op = key in opened ? opened[key] : first; first = false;
-    var grown = me.age >= ADULT_AGE && x.age >= ADULT_AGE, study = me.age < ADULT_AGE && x.age < ADULT_AGE;
+    var grown = isOver(me.L, 19) && isOver(x.L, 19), // 부부·연인·직장은 두 사람 모두 만 19세가 지났을 때만
+      study = me.age < ADULT_AGE && x.age < ADULT_AGE;
     var r = TJ.relation(me.a, x.a), fa = FACTORS[me.f], fb = FACTORS[x.f], rel = state.rel[key] || '', tg = togetherMonths(me.a, x.a);
     var tip = me.f === x.f
       ? '둘 다 2027년에는 <b>' + fa.icon + ' ' + fa.k + '</b>에 힘이 실려요. 같은 목표를 하나 정하고, 일주일에 한 번 서로 확인해 주세요.'
@@ -861,7 +869,7 @@ function ghDraw() {
     var D = GH_DETAIL[r.k];
     function items(ks) { return '<ul class="ghd">' + ks.map(function (k) { return '<li><b>' + GH_ITEMS.filter(function (t) { return t[0] === k; })[0][1] + '</b><br>' + ghText(D[k], study) + '</li>'; }).join('') + '</ul>'; }
     return '<details class="ghrow" data-k="' + key + '"' + (op ? ' open' : '') + '><summary><span class="gt">' + esc(me.nick) + '(' + me.an + '띠) × ' + esc(x.nick) + '(' + x.an + '띠)</span><br><span class="gb">' + (rel ? rel + ' · ' : '') + (study ? GH_NAME : GH_NAME_AD)[r.k] + '</span><span class="gm">자세히 보기</span></summary>' +
-      '<label>두 사람은 어떤 사이인가요?<select class="ghrel" data-k="' + key + '"><option value="">관계 고르기 (선택)</option>' + GH_REL.filter(function (n) { return grown || GH_ADULT_ONLY.indexOf(n) < 0; }).map(function (n) { return '<option' + (n === rel ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+      '<label>두 사람은 어떤 사이인가요?<select class="ghrel" data-k="' + key + '"><option value="">관계 고르기 (선택)</option>' + GH_REL.filter(function (n) { return study ? n === '형제자매' || n === '친구' : grown || GH_ADULT_ONLY.indexOf(n) < 0; }).map(function (n) { return '<option' + (n === rel ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
       '<p>' + ghText(REL_TXT[r.k], study) + '</p>' +
       '<h3>😊 잘 맞는 점 ' + GH_GOOD.length + '가지</h3>' + items(GH_GOOD) + '<h3>🔧 조율할 점 ' + GH_TUNE.length + '가지</h3>' + items(GH_TUNE) +
       '<p class="ghtip">💪 <b>함께 힘낼 달: ' + monthList(tg.ms) + '</b><br>' + tg.why + '</p>' +
@@ -924,7 +932,7 @@ $('react').addEventListener('click', function (e) {
   fbSend({ t: 'react', r: b.dataset.r }); $('reactMsg').textContent = '고맙습니다! 페이지를 고치는 데 참고할게요.';
 });
 /* v1.4 위험한 상황이 적히면 도움 전화 안내 (기기 안에서만 확인) */
-$('cText').addEventListener('input', function () { $('helpBox').style.display = /자살|자해|죽고\s*싶|죽고싶|죽어\s*버리|살기\s*싫|때려요|때립니다|맞고\s*있|맞았어|폭력|폭행|학대|협박|성추행/.test(this.value) ? 'block' : 'none'; });
+$('cText').addEventListener('input', function () { $('helpBox').style.display = /자살|자해|죽고\s*싶|죽고싶|죽어\s*버리|살기\s*싫|때려|때린|때립|때렸|얻어맞|맞고\s*있|죽을\s*것\s*같|손목을|폭력|폭행|학대|협박|성추행/.test(this.value) ? 'block' : 'none'; });
 $('cSend').onclick = function () {
   $('cErr').textContent = ''; $('cOk').textContent = '';
   var t = $('cText').value.trim(); if (t.length < 2) { $('cErr').textContent = '한마디를 적어 주세요.'; return; }
