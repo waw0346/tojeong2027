@@ -7,7 +7,7 @@
 - 스마트스토어 판매 등록, 네이버 블로그, 쇼츠 업로드, 슬랙 보고처럼 로그인이 필요한 일은 원장님 PC의 Aside가 맡는다. 여기서는 하지 않는다.
 
 ## 프로젝트
-- 무료판 v1.4.1(브랜드 이름 변경, 원장님이 "공개해"라고 하시기 전까지 공개본은 v1.4. v1.4는 2026-12-28 공개, 성인용 확장), 공개 주소: https://waw0346.github.io/tojeong2027/ (2026-12-07 공개)
+- 무료판 v1.4.1(2026-12-28 원장님 "공개해"로 공개, 브랜드 이름 지에스몽. 성인용 확장 v1.4도 같은 날 공개), 공개 주소: https://waw0346.github.io/tojeong2027/ (2026-12-07 공개)
 - GitHub Pages가 main 브랜치 루트를 그대로 공개한다. main에 올리는 것 = 즉시 공개다.
 - 파일: index.html(계산·해설·화면이 모두 든 한 파일), og.png, README.md. 원래 빌드 전 원본은 원장님 PC에 있다. 여기서 고칠 때는 index.html을 직접 고친다.
 - 성인 문장 원본은 data/adult-data-v0.3.json(id="adultData"), data/saju-ilgan-v0.1.json(id="sajuData"), data/saju-time-v0.1.json(id="sajuTimeData"), data/saju-20s-v0.1.json(id="saju20Data"). 고친 뒤 `python3 tools/embed_adult_data.py`를 돌려야 index.html에 들어간다. `--check`로 같은지 확인한다.
